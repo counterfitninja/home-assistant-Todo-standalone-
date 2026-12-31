@@ -78,6 +78,7 @@ export type HostConfiguration = {
   publicBaseUrl: string;
   homeAssistantOrigin: string;
   oauthClientId: string;
+  userListMap?: Record<string, string> | null;
   allocatedPort: number;
   healthPath: "/healthz";
 };

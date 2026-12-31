@@ -24,6 +24,11 @@ type HaItem = {
   completed?: string | null;
 };
 
+type HaCurrentUser = {
+  id: string;
+  name: string;
+};
+
 export function mapHaList(value: HaList): TaskList {
   const supportedFeatures = value.supported_features ?? Number(value.attributes?.supported_features ?? 0);
   return {
@@ -95,8 +100,27 @@ export class HomeAssistantTodoClient implements RemoteTodoClient {
   }
 
   async listLists(): Promise<TaskList[]> {
-    const states = await this.requireConnection().sendMessagePromise<HaList[]>({ type: "get_states" });
-    return states.filter((state) => state.entity_id.startsWith("todo.")).map(mapHaList);
+    const connection = this.requireConnection();
+    const [states, currentUser] = await Promise.all([
+      connection.sendMessagePromise<HaList[]>({ type: "get_states" }),
+      connection.sendMessagePromise<HaCurrentUser>({ type: "auth/current_user" })
+    ]);
+    const lists = states.filter((state) => state.entity_id.startsWith("todo.")).map(mapHaList);
+    if (!this.config.userListMap) {
+      return lists;
+    }
+    const assignedEntityId = this.config.userListMap[currentUser.id];
+    if (!assignedEntityId) {
+      throw new TodoError(
+        "unauthorized",
+        `No Todo list is assigned to Home Assistant user ${currentUser.name} (${currentUser.id}).`
+      );
+    }
+    const assignedList = lists.find((list) => list.entityId === assignedEntityId);
+    if (!assignedList) {
+      throw new TodoError("not_found", `Assigned Todo list ${assignedEntityId} is not available to this user.`);
+    }
+    return [assignedList];
   }
 
   async listTasks(listEntityId: string): Promise<Task[]> {

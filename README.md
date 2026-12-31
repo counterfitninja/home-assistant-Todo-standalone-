@@ -24,6 +24,7 @@ For a real Home Assistant connection, create `.env.local` in the project root:
 VITE_HOME_ASSISTANT_ORIGIN=https://home-assistant.example.com
 VITE_PUBLIC_BASE_URL=https://todo.example.com
 VITE_OAUTH_CLIENT_ID=https://todo.example.com
+VITE_HA_USER_LIST_MAP={"HOME_ASSISTANT_USER_ID":"todo.alice"}
 ```
 
 Use the public HTTPS URL as the OAuth redirect origin. The OAuth client ID is
@@ -54,7 +55,8 @@ logic do not depend on DOM globals so a future Android client can reuse task
 commands, identifiers, validation, and synchronization semantics.
 
 Runtime configuration is supplied through `VITE_HOME_ASSISTANT_ORIGIN`,
-`VITE_PUBLIC_BASE_URL`, and `VITE_OAUTH_CLIENT_ID`. The application uses a
+`VITE_PUBLIC_BASE_URL`, `VITE_OAUTH_CLIENT_ID`, and optionally
+`VITE_HA_USER_LIST_MAP`. The application uses a
 URL-based Home Assistant OAuth client ID. Use the public HTTPS app URL for this
 value; Home Assistant rejects opaque values such as `todo-standalone`. The
 application uses a local demo adapter when no Home Assistant origin is
@@ -71,6 +73,11 @@ not presented as server-backed features.
 The public app is not an anonymous write API. Each user authenticates with a
 Home Assistant account, and Home Assistant permissions determine which Todo
 lists and mutations that user can access.
+
+To enforce one separate list per Home Assistant user, configure one Todo entity
+per user and map each Home Assistant user ID to its entity with
+`VITE_HA_USER_LIST_MAP`. When a map is configured, users without an assignment
+cannot access another user's list.
 
 ## Offline and reminders
 

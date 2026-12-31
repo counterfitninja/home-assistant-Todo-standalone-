@@ -58,7 +58,7 @@ describe("Pelican deployment contract", () => {
     expect(egg.scripts.installation.script).toContain("VITE_HOME_ASSISTANT_ORIGIN");
     expect(egg.scripts.installation.script).toContain("git clone");
     expect(egg.variables.map((variable) => variable.env_variable)).toEqual(
-      expect.arrayContaining(["APP_REPOSITORY", "APP_BRANCH", "GITHUB_TOKEN", "AUTO_UPDATE", "OAUTH_CLIENT_ID"]),
+      expect.arrayContaining(["APP_REPOSITORY", "APP_BRANCH", "GITHUB_TOKEN", "AUTO_UPDATE", "OAUTH_CLIENT_ID", "HA_USER_LIST_MAP"]),
     );
     expect(egg.variables.every((variable) => !("field_type" in variable))).toBe(true);
   });

@@ -17,7 +17,7 @@
   },
   "file_denylist": [],
   "startup_commands": {
-    "Default": "if [ \"${AUTO_UPDATE}\" = \"1\" ] && [ -d .git ]; then git_auth() { if [ -n \"${GITHUB_TOKEN:-}\" ]; then git -c \"http.extraheader=AUTHORIZATION: bearer ${GITHUB_TOKEN}\" \"$@\"; else git \"$@\"; fi; }; git_auth fetch --depth 1 origin \"${APP_BRANCH}\" && git reset --hard \"origin/${APP_BRANCH}\" && export VITE_PUBLIC_BASE_URL=\"${PUBLIC_BASE_URL}\" VITE_HOME_ASSISTANT_ORIGIN=\"${PUBLIC_BASE_URL%/}${HA_PROXY_PATH}\" VITE_OAUTH_CLIENT_ID=\"${OAUTH_CLIENT_ID}\" && npm ci && npm run build && npm prune --omit=dev; fi; npm run host:start"
+    "Default": "if [ \"${AUTO_UPDATE}\" = \"1\" ] && [ -d .git ]; then git_auth() { if [ -n \"${GITHUB_TOKEN:-}\" ]; then git -c \"http.extraheader=AUTHORIZATION: bearer ${GITHUB_TOKEN}\" \"$@\"; else git \"$@\"; fi; }; git_auth fetch --depth 1 origin \"${APP_BRANCH}\" && git reset --hard \"origin/${APP_BRANCH}\" && export VITE_PUBLIC_BASE_URL=\"${PUBLIC_BASE_URL}\" VITE_HOME_ASSISTANT_ORIGIN=\"${PUBLIC_BASE_URL%/}${HA_PROXY_PATH}\" VITE_OAUTH_CLIENT_ID=\"${OAUTH_CLIENT_ID}\" VITE_HA_USER_LIST_MAP=\"${HA_USER_LIST_MAP}\" && npm ci && npm run build && npm prune --omit=dev; fi; npm run host:start"
   },
   "config": {
     "files": "{}",
@@ -27,7 +27,7 @@
   },
   "scripts": {
     "installation": {
-      "script": "#!/bin/bash\nset -euo pipefail\napt-get update\napt-get install -y --no-install-recommends ca-certificates git\nrm -rf /var/lib/apt/lists/*\ncd /mnt/server\nrm -rf /tmp/home-assistant-todo-source\nif [ -n \"${GITHUB_TOKEN:-}\" ]; then\n  git -c \"http.extraheader=AUTHORIZATION: bearer ${GITHUB_TOKEN}\" clone --depth 1 --branch \"${APP_BRANCH}\" \"${APP_REPOSITORY}\" /tmp/home-assistant-todo-source\nelse\n  git clone --depth 1 --branch \"${APP_BRANCH}\" \"${APP_REPOSITORY}\" /tmp/home-assistant-todo-source\nfi\ncp -a /tmp/home-assistant-todo-source/. /mnt/server/\nrm -rf /tmp/home-assistant-todo-source\nexport VITE_PUBLIC_BASE_URL=\"${PUBLIC_BASE_URL}\"\nexport VITE_HOME_ASSISTANT_ORIGIN=\"${PUBLIC_BASE_URL%/}${HA_PROXY_PATH}\"\nexport VITE_OAUTH_CLIENT_ID=\"${OAUTH_CLIENT_ID}\"\nnpm ci\nnpm run build\nnpm prune --omit=dev",
+      "script": "#!/bin/bash\nset -euo pipefail\napt-get update\napt-get install -y --no-install-recommends ca-certificates git\nrm -rf /var/lib/apt/lists/*\ncd /mnt/server\nrm -rf /tmp/home-assistant-todo-source\nif [ -n \"${GITHUB_TOKEN:-}\" ]; then\n  git -c \"http.extraheader=AUTHORIZATION: bearer ${GITHUB_TOKEN}\" clone --depth 1 --branch \"${APP_BRANCH}\" \"${APP_REPOSITORY}\" /tmp/home-assistant-todo-source\nelse\n  git clone --depth 1 --branch \"${APP_BRANCH}\" \"${APP_REPOSITORY}\" /tmp/home-assistant-todo-source\nfi\ncp -a /tmp/home-assistant-todo-source/. /mnt/server/\nrm -rf /tmp/home-assistant-todo-source\nexport VITE_PUBLIC_BASE_URL=\"${PUBLIC_BASE_URL}\"\nexport VITE_HOME_ASSISTANT_ORIGIN=\"${PUBLIC_BASE_URL%/}${HA_PROXY_PATH}\"\nexport VITE_OAUTH_CLIENT_ID=\"${OAUTH_CLIENT_ID}\"\nexport VITE_HA_USER_LIST_MAP=\"${HA_USER_LIST_MAP}\"\nnpm ci\nnpm run build\nnpm prune --omit=dev",
       "container": "node:22-bookworm-slim",
       "entrypoint": "bash"
     }
@@ -104,6 +104,15 @@
       "user_viewable": true,
       "user_editable": true,
       "rules": "required|string|max:255"
+    },
+    {
+      "name": "Home Assistant User Todo Map",
+      "description": "Optional JSON object mapping Home Assistant user IDs to Todo entity IDs, for example {\"user-id\":\"todo.alice\"}. When set, users can access only their assigned list.",
+      "env_variable": "HA_USER_LIST_MAP",
+      "default_value": "{}",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:4096"
     }
   ]
 }
