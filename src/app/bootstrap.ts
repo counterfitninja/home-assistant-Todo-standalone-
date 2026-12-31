@@ -25,11 +25,13 @@ export async function bootstrap(root: HTMLElement | null): Promise<void> {
   const app = root.querySelector("todo-app") as HTMLElement & {
     service?: TaskService;
     config?: typeof config;
+    usesHomeAssistant?: boolean;
     notificationState: NotificationPermission | "unsupported";
     render: () => void;
   };
   app.service = service;
   app.config = config;
+  app.usesHomeAssistant = Boolean(config);
   service.addEventListener("change", () => {
     app.render();
     void reminderService.sync(service.state.tasks);
