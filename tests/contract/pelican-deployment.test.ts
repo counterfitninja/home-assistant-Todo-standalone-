@@ -54,6 +54,7 @@ describe("Pelican deployment contract", () => {
     expect(egg.startup_commands).toHaveProperty("Default");
     expect(egg.startup_commands.Default).toContain("AUTO_UPDATE");
     expect(egg.scripts.installation).toEqual(expect.objectContaining({ container: "node:22-bookworm-slim", entrypoint: "bash" }));
+    expect(egg.scripts.installation.script).toContain("apt-get install -y --no-install-recommends ca-certificates git");
     expect(egg.scripts.installation.script).toContain("git clone");
     expect(egg.variables.map((variable) => variable.env_variable)).toEqual(
       expect.arrayContaining(["APP_REPOSITORY", "APP_BRANCH", "GITHUB_TOKEN", "AUTO_UPDATE"]),

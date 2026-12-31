@@ -27,7 +27,7 @@
   },
   "scripts": {
     "installation": {
-      "script": "#!/bin/bash\nset -euo pipefail\ncd /mnt/server\nrm -rf /tmp/home-assistant-todo-source\nif [ -n \"${GITHUB_TOKEN:-}\" ]; then\n  git -c \"http.extraheader=AUTHORIZATION: bearer ${GITHUB_TOKEN}\" clone --depth 1 --branch \"${APP_BRANCH}\" \"${APP_REPOSITORY}\" /tmp/home-assistant-todo-source\nelse\n  git clone --depth 1 --branch \"${APP_BRANCH}\" \"${APP_REPOSITORY}\" /tmp/home-assistant-todo-source\nfi\ncp -a /tmp/home-assistant-todo-source/. /mnt/server/\nrm -rf /tmp/home-assistant-todo-source\nnpm ci\nnpm run build\nnpm prune --omit=dev",
+      "script": "#!/bin/bash\nset -euo pipefail\napt-get update\napt-get install -y --no-install-recommends ca-certificates git\nrm -rf /var/lib/apt/lists/*\ncd /mnt/server\nrm -rf /tmp/home-assistant-todo-source\nif [ -n \"${GITHUB_TOKEN:-}\" ]; then\n  git -c \"http.extraheader=AUTHORIZATION: bearer ${GITHUB_TOKEN}\" clone --depth 1 --branch \"${APP_BRANCH}\" \"${APP_REPOSITORY}\" /tmp/home-assistant-todo-source\nelse\n  git clone --depth 1 --branch \"${APP_BRANCH}\" \"${APP_REPOSITORY}\" /tmp/home-assistant-todo-source\nfi\ncp -a /tmp/home-assistant-todo-source/. /mnt/server/\nrm -rf /tmp/home-assistant-todo-source\nnpm ci\nnpm run build\nnpm prune --omit=dev",
       "container": "node:22-bookworm-slim",
       "entrypoint": "bash"
     }
