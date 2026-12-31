@@ -12,6 +12,7 @@ import type { HealthPage } from "./health-page";
 export class AppShell extends HTMLElement {
   service: TaskService | null = null;
   config: HostConfiguration | null = null;
+  usesHomeAssistant = false;
   notificationState: NotificationPermission | "unsupported" = "default";
 
   connectedCallback(): void {
@@ -26,6 +27,7 @@ export class AppShell extends HTMLElement {
       if (health) {
         health.service = this.service;
         health.config = this.config;
+        health.usesHomeAssistant = this.usesHomeAssistant;
         health.render();
       }
       return;

@@ -6,6 +6,7 @@ type ServerStatus = "checking" | "ok" | "error";
 export class HealthPage extends HTMLElement {
   service: TaskService | null = null;
   config: HostConfiguration | null = null;
+  usesHomeAssistant = false;
   private serverStatus: ServerStatus = "checking";
   private serverMessage = "Checking the Pelican server...";
 
@@ -31,14 +32,16 @@ export class HealthPage extends HTMLElement {
     const state = this.service?.state;
     const config = this.config;
     const connectionState = state?.connectionState ?? "idle";
-    const connectionLabel = {
+    const connectionLabel = !this.usesHomeAssistant
+      ? "Demo mode"
+      : {
       idle: "Not tested",
       connecting: "Connecting",
       connected: "Connected",
       offline: "Offline",
       error: "Connection failed"
-    }[connectionState];
-    const connectionTone = connectionState === "connected" ? "good" : connectionState === "error" ? "bad" : "neutral";
+      }[connectionState];
+    const connectionTone = !this.usesHomeAssistant ? "neutral" : connectionState === "connected" ? "good" : connectionState === "error" ? "bad" : "neutral";
     const serverTone = this.serverStatus === "ok" ? "good" : this.serverStatus === "error" ? "bad" : "neutral";
 
     this.innerHTML = `
@@ -55,15 +58,15 @@ export class HealthPage extends HTMLElement {
           <span class="health-pulse"></span>
           <div>
             <strong>${connectionLabel}</strong>
-            <span>${state?.error ? escapeHtml(state.error) : "Home Assistant connection status from the current browser session."}</span>
+            <span>${state?.error ? escapeHtml(state.error) : this.usesHomeAssistant ? "Home Assistant connection status from the current browser session." : "This build is using the local demo client; it is not connected to Home Assistant."}</span>
           </div>
         </section>
         <div class="health-grid">
           ${healthCheck("Pelican server", this.serverStatus === "checking" ? "Checking" : this.serverStatus === "ok" ? "Healthy" : "Unavailable", this.serverMessage, serverTone)}
           ${healthCheck("Browser network", navigator.onLine ? "Online" : "Offline", "navigator.onLine", navigator.onLine ? "good" : "bad")}
-          ${healthCheck("Home Assistant", connectionLabel, config?.homeAssistantOrigin ?? "Runtime configuration unavailable", connectionTone)}
-          ${healthCheck("Todo lists", state ? `${state.lists.length} available` : "Not loaded", "Lists returned by Home Assistant", state?.lists.length ? "good" : "neutral")}
-          ${healthCheck("Tasks", state ? `${state.tasks.length} loaded` : "Not loaded", "Tasks in the selected list", state?.tasks.length ? "good" : "neutral")}
+          ${healthCheck("Home Assistant", this.usesHomeAssistant ? connectionLabel : "Not configured", config?.homeAssistantOrigin ?? "Build has no VITE_HOME_ASSISTANT_ORIGIN", connectionTone)}
+          ${healthCheck("Todo lists", state ? `${state.lists.length} available` : "Not loaded", this.usesHomeAssistant ? "Lists returned by Home Assistant" : "Demo data only", this.usesHomeAssistant && state?.lists.length ? "good" : "neutral")}
+          ${healthCheck("Tasks", state ? `${state.tasks.length} loaded` : "Not loaded", this.usesHomeAssistant ? "Tasks in the selected list" : "Demo data only", this.usesHomeAssistant && state?.tasks.length ? "good" : "neutral")}
         </div>
         <section class="health-details">
           <h2>Proxy route</h2>
