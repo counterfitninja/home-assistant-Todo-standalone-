@@ -19,9 +19,9 @@ state belong under `/home/container`; do not rely on image-layer writes.
   the Pelican server. Do not expose this address directly to browsers.
 - `HA_PROXY_PATH`: same-origin public path for OAuth and WebSocket proxying,
   defaulting to `/ha`.
-- `VITE_OAUTH_CLIENT_ID`: build-time public OAuth client identifier, defaulting
-  to `todo-standalone`. Never provide a client secret to the browser or place
-  one in Egg variables.
+- `OAUTH_CLIENT_ID`: public OAuth client identifier used by the Egg build,
+  defaulting to `todo-standalone`. Never provide a client secret to the
+  browser or place one in Egg variables.
 - `DATA_DIR`: persistent directory, defaulting to `/home/container`.
 - `APP_REPOSITORY`: Git repository containing the application.
 - `APP_BRANCH`: branch to clone and update, defaulting to `main`.

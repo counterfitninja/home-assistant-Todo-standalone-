@@ -52,12 +52,13 @@ describe("Pelican deployment contract", () => {
     expect(egg.file_denylist).toEqual([]);
     expect(egg.config).toEqual(expect.objectContaining({ files: "{}", logs: "{}", stop: expect.any(String) }));
     expect(egg.startup_commands).toHaveProperty("Default");
-    expect(egg.startup_commands.Default).toContain("AUTO_UPDATE");
+    expect(egg.startup_commands.Default).toContain("VITE_HOME_ASSISTANT_ORIGIN");
     expect(egg.scripts.installation).toEqual(expect.objectContaining({ container: "node:22-bookworm-slim", entrypoint: "bash" }));
     expect(egg.scripts.installation.script).toContain("apt-get install -y --no-install-recommends ca-certificates git");
+    expect(egg.scripts.installation.script).toContain("VITE_HOME_ASSISTANT_ORIGIN");
     expect(egg.scripts.installation.script).toContain("git clone");
     expect(egg.variables.map((variable) => variable.env_variable)).toEqual(
-      expect.arrayContaining(["APP_REPOSITORY", "APP_BRANCH", "GITHUB_TOKEN", "AUTO_UPDATE"]),
+      expect.arrayContaining(["APP_REPOSITORY", "APP_BRANCH", "GITHUB_TOKEN", "AUTO_UPDATE", "OAUTH_CLIENT_ID"]),
     );
     expect(egg.variables.every((variable) => !("field_type" in variable))).toBe(true);
   });
