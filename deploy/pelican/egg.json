@@ -17,7 +17,7 @@
   },
   "file_denylist": [],
   "startup_commands": {
-    "Default": "npm run host:start"
+    "Default": "if [ \"${AUTO_UPDATE}\" = \"1\" ] && [ -d .git ]; then git_auth() { if [ -n \"${GITHUB_TOKEN:-}\" ]; then git -c \"http.extraheader=AUTHORIZATION: bearer ${GITHUB_TOKEN}\" \"$@\"; else git \"$@\"; fi; }; git_auth fetch --depth 1 origin \"${APP_BRANCH}\" && git reset --hard \"origin/${APP_BRANCH}\" && npm ci && npm run build && npm prune --omit=dev; fi; npm run host:start"
   },
   "config": {
     "files": "{}",
@@ -27,7 +27,7 @@
   },
   "scripts": {
     "installation": {
-      "script": null,
+      "script": "#!/bin/bash\nset -euo pipefail\ncd /mnt/server\nrm -rf /tmp/home-assistant-todo-source\nif [ -n \"${GITHUB_TOKEN:-}\" ]; then\n  git -c \"http.extraheader=AUTHORIZATION: bearer ${GITHUB_TOKEN}\" clone --depth 1 --branch \"${APP_BRANCH}\" \"${APP_REPOSITORY}\" /tmp/home-assistant-todo-source\nelse\n  git clone --depth 1 --branch \"${APP_BRANCH}\" \"${APP_REPOSITORY}\" /tmp/home-assistant-todo-source\nfi\ncp -a /tmp/home-assistant-todo-source/. /mnt/server/\nrm -rf /tmp/home-assistant-todo-source\nnpm ci\nnpm run build\nnpm prune --omit=dev",
       "container": "node:22-bookworm-slim",
       "entrypoint": "bash"
     }
@@ -59,6 +59,42 @@
       "user_viewable": true,
       "user_editable": true,
       "rules": "required|string|max:64"
+    },
+    {
+      "name": "Application Repository",
+      "description": "GitHub repository containing the Todo application.",
+      "env_variable": "APP_REPOSITORY",
+      "default_value": "https://github.com/counterfitninja/home-assistant-Todo-standalone-.git",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:255"
+    },
+    {
+      "name": "Application Branch",
+      "description": "Git branch to clone and update.",
+      "env_variable": "APP_BRANCH",
+      "default_value": "main",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:64"
+    },
+    {
+      "name": "GitHub Token",
+      "description": "Optional GitHub token with read-only access to the private application repository.",
+      "env_variable": "GITHUB_TOKEN",
+      "default_value": "",
+      "user_viewable": false,
+      "user_editable": true,
+      "rules": "nullable|string|max:255"
+    },
+    {
+      "name": "Update on Startup",
+      "description": "Pull the configured branch and rebuild the application whenever the server starts.",
+      "env_variable": "AUTO_UPDATE",
+      "default_value": "1",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|boolean"
     }
   ]
 }

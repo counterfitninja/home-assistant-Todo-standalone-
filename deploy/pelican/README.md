@@ -2,9 +2,10 @@
 
 ## Runtime contract
 
-Build the application, copy the resulting `dist/` directory and
-`deploy/pelican/serve.ts` runtime into the server data directory, and run the
-compiled foreground server on the Pelican allocation.
+The Egg installation script clones the configured GitHub repository into the
+server data directory, installs dependencies, and builds the frontend. When
+`AUTO_UPDATE=1`, the startup command fetches the configured branch, rebuilds,
+and then starts the foreground server.
 
 The process must bind to `0.0.0.0:$PORT`. Mutable configuration and generated
 state belong under `/home/container`; do not rely on image-layer writes.
@@ -22,22 +23,19 @@ state belong under `/home/container`; do not rely on image-layer writes.
   to `todo-standalone`. Never provide a client secret to the browser or place
   one in Egg variables.
 - `DATA_DIR`: persistent directory, defaulting to `/home/container`.
+- `APP_REPOSITORY`: Git repository containing the application.
+- `APP_BRANCH`: branch to clone and update, defaulting to `main`.
+- `GITHUB_TOKEN`: optional read-only token for a private repository. Keep this
+  value private; it is not shown to normal server users.
+- `AUTO_UPDATE`: set to `1` to pull and rebuild on every server start.
 
-For a first deployment, set these variables in the Pelican startup settings,
-install the production dependencies, and run:
+For a first deployment, import the Egg, create a server from it, configure the
+repository variables, and run the server installation. The server must remain
+in the foreground so Pelican can restart it.
 
-```powershell
-npm install --omit=dev
-npm run host:start
-```
-
-The server must remain in the foreground so Pelican can restart it. Build the
-frontend before copying `dist/` to the server data directory:
-
-```powershell
-npm install
-npm run build
-```
+The default repository is private. Provide a GitHub token with read-only
+access, or point `APP_REPOSITORY` at a repository that is publicly cloneable.
+Do not put a token in the repository URL.
 
 For example, configure the build environment before running the build:
 
