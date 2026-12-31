@@ -180,7 +180,9 @@ export function startServer(env: NodeJS.ProcessEnv = process.env): ReturnType<ty
   const proxy = resolveHomeAssistantProxy(env);
   const server = createServer(createRequestHandler(root, proxy));
   attachWebSocketProxy(server, proxy);
-  server.listen(port, "0.0.0.0");
+  server.listen(port, "0.0.0.0", () => {
+    console.log(`Todo server listening on 0.0.0.0:${port}`);
+  });
   return server;
 }
 
