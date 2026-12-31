@@ -97,10 +97,23 @@ function safePath(urlPath: string): string | null {
 }
 
 function isProxyRequest(requestPath: string, proxy: HomeAssistantProxyConfig): boolean {
-  return requestPath === proxy.path || requestPath.startsWith(`${proxy.path}/`);
+  return (
+    requestPath === proxy.path ||
+    requestPath.startsWith(`${proxy.path}/`) ||
+    requestPath === "/auth" ||
+    requestPath.startsWith("/auth/") ||
+    requestPath === "/api" ||
+    requestPath.startsWith("/api/") ||
+    requestPath === "/frontend_latest" ||
+    requestPath.startsWith("/frontend_latest/") ||
+    requestPath === "/static" ||
+    requestPath.startsWith("/static/") ||
+    requestPath === "/manifest.json"
+  );
 }
 
 function proxyPath(requestPath: string, proxy: HomeAssistantProxyConfig): string {
+  if (requestPath !== proxy.path && !requestPath.startsWith(`${proxy.path}/`)) return requestPath;
   const suffix = requestPath.slice(proxy.path.length);
   return suffix || "/";
 }
@@ -190,7 +203,7 @@ function attachWebSocketProxy(server: Server, proxy: HomeAssistantProxyConfig | 
   const webSocketServer = new WebSocketServer({ noServer: true });
   server.on("upgrade", (request, socket, head) => {
     const requestPath = (request.url ?? "/").split("?")[0] ?? "/";
-    if (!isProxyRequest(requestPath, proxy)) {
+    if (requestPath !== proxy.path && !requestPath.startsWith(`${proxy.path}/`)) {
       socket.destroy();
       return;
     }
