@@ -51,12 +51,13 @@ describe("Pelican deployment contract", () => {
     expect(Object.keys(egg.docker_images)).not.toHaveLength(0);
     expect(egg.file_denylist).toEqual([]);
     expect(egg.config).toEqual(expect.objectContaining({ files: "{}", logs: "{}", stop: expect.any(String) }));
-    expect(egg.startup_commands).toEqual({ Default: "npm run host:start" });
-    expect(egg.scripts.installation).toEqual({
-      script: null,
-      container: "node:22-bookworm-slim",
-      entrypoint: "bash",
-    });
+    expect(egg.startup_commands).toHaveProperty("Default");
+    expect(egg.startup_commands.Default).toContain("AUTO_UPDATE");
+    expect(egg.scripts.installation).toEqual(expect.objectContaining({ container: "node:22-bookworm-slim", entrypoint: "bash" }));
+    expect(egg.scripts.installation.script).toContain("git clone");
+    expect(egg.variables.map((variable) => variable.env_variable)).toEqual(
+      expect.arrayContaining(["APP_REPOSITORY", "APP_BRANCH", "GITHUB_TOKEN", "AUTO_UPDATE"]),
+    );
     expect(egg.variables.every((variable) => !("field_type" in variable))).toBe(true);
   });
 });
