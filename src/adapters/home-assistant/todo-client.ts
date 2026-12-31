@@ -94,6 +94,9 @@ export function classifyHomeAssistantError(error: unknown): { category: ErrorCat
   if (code === "not_found") {
     return { category: "not_found", message: "The Todo item could not be found." };
   }
+  if (code === "unknown_command" || code === "not_supported") {
+    return { category: "not_supported", message: "This Home Assistant version cannot identify the signed-in user." };
+  }
   return { category: "unknown", message: "Home Assistant returned an unexpected error." };
 }
 
@@ -123,23 +126,29 @@ export class HomeAssistantTodoClient implements RemoteTodoClient {
 
   async listLists(): Promise<TaskList[]> {
     const connection = this.requireConnection();
-    const [states, currentUser] = await Promise.all([
-      connection.sendMessagePromise<HaList[]>({ type: "get_states" }),
-      connection.sendMessagePromise<HaCurrentUser>({ type: "auth/current_user" })
-    ]);
-    const lists = states.filter((state) => state.entity_id.startsWith("todo.")).map(mapHaList);
-    const assignedEntityId = resolveUserTodoListId(lists, currentUser, this.config.userListMap);
-    if (!assignedEntityId) {
-      throw new TodoError(
-        "unauthorized",
-        `No Todo list matches Home Assistant user ${currentUser.name}. Create a Local to-do list named ${currentUser.name} or configure HA_USER_LIST_MAP.`
-      );
+    try {
+      const [states, currentUser] = await Promise.all([
+        connection.sendMessagePromise<HaList[]>({ type: "get_states" }),
+        connection.sendMessagePromise<HaCurrentUser>({ type: "auth/current_user" })
+      ]);
+      const lists = states.filter((state) => state.entity_id.startsWith("todo.")).map(mapHaList);
+      const assignedEntityId = resolveUserTodoListId(lists, currentUser, this.config.userListMap);
+      if (!assignedEntityId) {
+        throw new TodoError(
+          "unauthorized",
+          `No Todo list matches Home Assistant user ${currentUser.name}. Create a Local to-do list named ${currentUser.name} or configure HA_USER_LIST_MAP.`
+        );
+      }
+      const assignedList = lists.find((list) => list.entityId === assignedEntityId);
+      if (!assignedList) {
+        throw new TodoError("not_found", `Assigned Todo list ${assignedEntityId} is not available to this user.`);
+      }
+      return [assignedList];
+    } catch (error) {
+      if (error instanceof TodoError) throw error;
+      const classified = classifyHomeAssistantError(error);
+      throw new TodoError(classified.category, classified.message);
     }
-    const assignedList = lists.find((list) => list.entityId === assignedEntityId);
-    if (!assignedList) {
-      throw new TodoError("not_found", `Assigned Todo list ${assignedEntityId} is not available to this user.`);
-    }
-    return [assignedList];
   }
 
   async listTasks(listEntityId: string): Promise<Task[]> {
