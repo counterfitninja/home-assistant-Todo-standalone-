@@ -221,11 +221,11 @@ function attachWebSocketProxy(server: Server, proxy: HomeAssistantProxyConfig | 
         if (client.readyState === WebSocket.OPEN || client.readyState === WebSocket.CONNECTING) client.close();
         if (upstream.readyState === WebSocket.OPEN || upstream.readyState === WebSocket.CONNECTING) upstream.close();
       };
-      client.on("message", (data) => {
-        if (upstream.readyState === WebSocket.OPEN) upstream.send(data);
+      client.on("message", (data, isBinary) => {
+        if (upstream.readyState === WebSocket.OPEN) upstream.send(data, { binary: isBinary });
       });
-      upstream.on("message", (data) => {
-        if (client.readyState === WebSocket.OPEN) client.send(data);
+      upstream.on("message", (data, isBinary) => {
+        if (client.readyState === WebSocket.OPEN) client.send(data, { binary: isBinary });
       });
       client.on("close", closeBoth);
       upstream.on("close", closeBoth);
