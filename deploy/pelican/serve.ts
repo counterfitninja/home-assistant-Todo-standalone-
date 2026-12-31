@@ -1,4 +1,5 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { extname, join, normalize, resolve } from "node:path";
@@ -29,6 +30,42 @@ export type HomeAssistantProxyConfig = {
   upstreamOrigin: string;
   publicBaseUrl: string;
 };
+
+export type VersionInfo = {
+  commit: string | null;
+  upstreamCommit: string | null;
+  branch: string | null;
+  committedAt: string | null;
+  autoUpdate: boolean;
+  upToDate: boolean | null;
+};
+
+function gitValue(args: string[]): string | null {
+  try {
+    const value = execFileSync("git", args, {
+      cwd: process.cwd(),
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"]
+    }).trim();
+    return value || null;
+  } catch {
+    return null;
+  }
+}
+
+export function getVersionInfo(env: NodeJS.ProcessEnv = process.env): VersionInfo {
+  const branch = env.APP_BRANCH ?? gitValue(["rev-parse", "--abbrev-ref", "HEAD"]);
+  const commit = gitValue(["rev-parse", "HEAD"]);
+  const upstreamCommit = branch ? gitValue(["rev-parse", `origin/${branch}`]) : null;
+  return {
+    commit,
+    upstreamCommit,
+    branch,
+    committedAt: gitValue(["log", "-1", "--format=%cI"]),
+    autoUpdate: env.AUTO_UPDATE === "1",
+    upToDate: commit && upstreamCommit ? commit === upstreamCommit : null
+  };
+}
 
 export function resolveHomeAssistantProxy(env: NodeJS.ProcessEnv = process.env): HomeAssistantProxyConfig | null {
   const upstreamOrigin = env.HOME_ASSISTANT_ORIGIN;
@@ -114,6 +151,14 @@ export function createRequestHandler(staticRoot = root, proxy = resolveHomeAssis
     if (requestPath.split("?")[0] === "/healthz") {
       response.writeHead(200, { "content-type": "application/json; charset=utf-8" });
       response.end(JSON.stringify({ status: "ok" }));
+      return;
+    }
+    if (requestPath.split("?")[0] === "/version") {
+      response.writeHead(200, {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      });
+      response.end(JSON.stringify(getVersionInfo()));
       return;
     }
     if (proxy && isProxyRequest(requestPath.split("?")[0] ?? "/", proxy)) {
