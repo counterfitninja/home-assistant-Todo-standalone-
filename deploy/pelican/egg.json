@@ -1,16 +1,18 @@
 {
+  "_comment": "DO NOT EDIT: FILE GENERATED FOR PELICAN PTDL v2",
   "meta": {
     "version": "PTDL_v2",
     "update_url": null
   },
   "exported_at": "2026-12-31T00:00:00+00:00",
   "name": "Home Assistant Todo Standalone",
-  "author": "Home Assistant Todo Standalone",
+  "author": "counterfitninja",
   "description": "Lightweight static-first Todo PWA served by one foreground process.",
-  "features": [],
+  "features": null,
   "docker_images": {
-    "ghcr.io/home-assistant-todo/node22": "ghcr.io/home-assistant-todo/node22:latest"
+    "Node.js 22": "ghcr.io/pelican-eggs/yolks:nodejs_22"
   },
+  "file_denylist": [],
   "startup": "npm run host:start",
   "config": {
     "files": "{}",
@@ -27,7 +29,8 @@
       "default_value": "https://todo.example.com",
       "user_viewable": true,
       "user_editable": true,
-      "rules": "nullable|string|max:255"
+      "rules": "nullable|string|max:255",
+      "field_type": "text"
     },
     {
       "name": "Home Assistant Internal Origin",
@@ -36,7 +39,8 @@
       "default_value": "",
       "user_viewable": true,
       "user_editable": true,
-      "rules": "required|string|max:255"
+      "rules": "required|string|max:255",
+      "field_type": "text"
     },
     {
       "name": "Home Assistant Proxy Path",
@@ -45,7 +49,8 @@
       "default_value": "/ha",
       "user_viewable": true,
       "user_editable": true,
-      "rules": "required|string|max:64"
+      "rules": "required|string|max:64",
+      "field_type": "text"
     }
   ]
 }
