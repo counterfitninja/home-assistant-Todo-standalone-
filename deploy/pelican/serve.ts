@@ -200,9 +200,10 @@ export function createRequestHandler(staticRoot = root, proxy = resolveHomeAssis
   };
 }
 
-function attachWebSocketProxy(server: Server, proxy: HomeAssistantProxyConfig | null): void {
-  if (!proxy) return;
+function attachWebSocketProxy(server: Server, proxy: HomeAssistantProxyConfig | null): () => void {
+  if (!proxy) return () => undefined;
   const webSocketServer = new WebSocketServer({ noServer: true });
+  const connections = new Set<{ client: WebSocket; upstream: WebSocket }>();
   server.on("upgrade", (request, socket, head) => {
     const requestPath = (request.url ?? "/").split("?")[0] ?? "/";
     if (requestPath !== proxy.path && !requestPath.startsWith(`${proxy.path}/`)) {
@@ -217,6 +218,8 @@ function attachWebSocketProxy(server: Server, proxy: HomeAssistantProxyConfig | 
       const upstream = new WebSocket(target.toString(), {
         headers: proxy.publicBaseUrl ? { origin: proxy.publicBaseUrl } : undefined
       });
+      const connection = { client, upstream };
+      connections.add(connection);
       const closeBoth = () => {
         if (client.readyState === WebSocket.OPEN || client.readyState === WebSocket.CONNECTING) client.close();
         if (upstream.readyState === WebSocket.OPEN || upstream.readyState === WebSocket.CONNECTING) upstream.close();
@@ -231,26 +234,42 @@ function attachWebSocketProxy(server: Server, proxy: HomeAssistantProxyConfig | 
       upstream.on("close", closeBoth);
       client.on("error", closeBoth);
       upstream.on("error", closeBoth);
+      client.on("close", () => connections.delete(connection));
+      upstream.on("close", () => connections.delete(connection));
     });
   });
+  return () => {
+    for (const { client, upstream } of connections) {
+      if (client.readyState === WebSocket.OPEN || client.readyState === WebSocket.CONNECTING) client.terminate();
+      if (upstream.readyState === WebSocket.OPEN || upstream.readyState === WebSocket.CONNECTING) upstream.terminate();
+    }
+    connections.clear();
+    webSocketServer.close();
+  };
 }
 
 export function startServer(env: NodeJS.ProcessEnv = process.env): ReturnType<typeof createServer> {
   const port = resolvePort();
   const proxy = resolveHomeAssistantProxy(env);
   const server = createServer(createRequestHandler(root, proxy));
-  attachWebSocketProxy(server, proxy);
+  const closeWebSocketProxy = attachWebSocketProxy(server, proxy);
   server.listen(port, "0.0.0.0", () => {
     console.log(`Todo server listening on 0.0.0.0:${port}`);
   });
+  server.once("close", closeWebSocketProxy);
   return server;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const server = startServer();
+  let stopping = false;
   const stop = () => {
+    if (stopping) return;
+    stopping = true;
     server.close();
-    const forceExit = setTimeout(() => process.exit(0), 5_000);
+    server.closeIdleConnections();
+    server.closeAllConnections();
+    const forceExit = setTimeout(() => process.exit(0), 1_000);
     forceExit.unref();
   };
   process.once("SIGTERM", stop);
