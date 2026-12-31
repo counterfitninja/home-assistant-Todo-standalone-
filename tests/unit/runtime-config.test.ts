@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseUserListMap, resolveOAuthClientId } from "../../src/config/runtime-config";
-import { mapHaList, resolveUserTodoListId } from "../../src/adapters/home-assistant/todo-client";
+import { classifyHomeAssistantError, mapHaList, resolveUserTodoListId } from "../../src/adapters/home-assistant/todo-client";
 
 describe("runtime OAuth configuration", () => {
   it("uses the public URL for the legacy client ID", () => {
@@ -20,5 +20,9 @@ describe("runtime OAuth configuration", () => {
   it("matches a Home Assistant user to a conventional Todo entity", () => {
     const lists = [mapHaList({ entity_id: "todo.alice_smith", name: "Alice Smith" })];
     expect(resolveUserTodoListId(lists, { id: "user-1", name: "Alice Smith" }, null)).toBe("todo.alice_smith");
+  });
+
+  it("explains when Home Assistant lacks user lookup support", () => {
+    expect(classifyHomeAssistantError({ code: "unknown_command" }).category).toBe("not_supported");
   });
 });
