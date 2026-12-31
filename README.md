@@ -74,10 +74,11 @@ The public app is not an anonymous write API. Each user authenticates with a
 Home Assistant account, and Home Assistant permissions determine which Todo
 lists and mutations that user can access.
 
-To enforce one separate list per Home Assistant user, configure one Todo entity
-per user and map each Home Assistant user ID to its entity with
-`VITE_HA_USER_LIST_MAP`. When a map is configured, users without an assignment
-cannot access another user's list.
+To enforce one separate list per Home Assistant user, create one Todo entity
+per user named after that user's Home Assistant display name. For example,
+`Alice Smith` maps automatically to `todo.alice_smith`. Use
+`VITE_HA_USER_LIST_MAP` for custom entity names; users without a match cannot
+access another user's list.
 
 ## Offline and reminders
 
