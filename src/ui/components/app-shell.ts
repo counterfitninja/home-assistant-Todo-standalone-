@@ -16,12 +16,21 @@ export class AppShell extends HTMLElement {
   notificationState: NotificationPermission | "unsupported" = "default";
 
   connectedCallback(): void {
+    window.addEventListener("hashchange", this.handleHashChange);
     this.render();
   }
 
+  disconnectedCallback(): void {
+    window.removeEventListener("hashchange", this.handleHashChange);
+  }
+
+  private handleHashChange = (): void => {
+    this.render();
+  };
+
   render(): void {
     if (!this.service) return;
-    if (window.location.pathname === "/health") {
+    if (window.location.pathname === "/health" || window.location.hash === "#health") {
       this.innerHTML = "<health-page></health-page>";
       const health = this.querySelector("health-page") as HealthPage | null;
       if (health) {
@@ -40,7 +49,7 @@ export class AppShell extends HTMLElement {
           <div class="brand"><span class="brand-mark">✓</span><span>Todo</span></div>
           <nav aria-label="Main navigation">
             <button class="nav-item active" type="button">Tasks</button>
-            <a class="nav-item" href="/health">Connection health</a>
+            <a class="nav-item" href="#health">Connection health</a>
           </nav>
           <p class="sidebar-note">${state.online ? "Online" : "Offline"} · ${state.tasks.length} tasks</p>
         </aside>

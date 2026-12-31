@@ -74,7 +74,7 @@ export class HealthPage extends HTMLElement {
             <h1>Connection health</h1>
             <p class="health-intro">A quick check of the public app, Pelican proxy, and Home Assistant session.</p>
           </div>
-          <a class="health-back" href="/">Back to tasks</a>
+          <a class="health-back" href="#tasks">Back to tasks</a>
         </header>
         <section class="health-summary ${connectionTone}">
           <span class="health-pulse"></span>
