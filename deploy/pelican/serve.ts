@@ -108,6 +108,8 @@ function isProxyRequest(requestPath: string, proxy: HomeAssistantProxyConfig): b
     requestPath.startsWith("/frontend_latest/") ||
     requestPath === "/static" ||
     requestPath.startsWith("/static/") ||
+    requestPath === "/sw-modern.js" ||
+    requestPath === "/sw-es5.js" ||
     requestPath === "/manifest.json"
   );
 }

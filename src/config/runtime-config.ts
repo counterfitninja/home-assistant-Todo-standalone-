@@ -11,10 +11,17 @@ export function validateRuntimeUrl(value: string | undefined, name: string): str
   return url.toString().replace(/\/$/, "");
 }
 
+export function resolveOAuthClientId(value: string | undefined, publicBaseUrl: string): string {
+  if (!value || value === "todo-standalone") {
+    return publicBaseUrl;
+  }
+  return value;
+}
+
 export function loadRuntimeConfig(): HostConfiguration {
   const homeAssistantOrigin = import.meta.env.VITE_HOME_ASSISTANT_ORIGIN;
   const publicBaseUrl = import.meta.env.VITE_PUBLIC_BASE_URL ?? window.location.origin;
-  const oauthClientId = import.meta.env.VITE_OAUTH_CLIENT_ID ?? "todo-standalone";
+  const oauthClientId = resolveOAuthClientId(import.meta.env.VITE_OAUTH_CLIENT_ID, publicBaseUrl);
 
   return {
     publicBaseUrl: validateRuntimeUrl(publicBaseUrl, "VITE_PUBLIC_BASE_URL"),

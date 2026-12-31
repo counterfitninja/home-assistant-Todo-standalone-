@@ -20,8 +20,9 @@ state belong under `/home/container`; do not rely on image-layer writes.
 - `HA_PROXY_PATH`: same-origin public path for OAuth and WebSocket proxying,
   defaulting to `/ha`.
 - `OAUTH_CLIENT_ID`: public OAuth client identifier used by the Egg build,
-  defaulting to `todo-standalone`. Never provide a client secret to the
-  browser or place one in Egg variables.
+  defaulting to the public app URL. Home Assistant requires this to be a URL;
+  for this deployment use `https://todo.ehosted.co.uk`. Never provide a client
+  secret to the browser or place one in Egg variables.
 - `DATA_DIR`: persistent directory, defaulting to `/home/container`.
 - `APP_REPOSITORY`: Git repository containing the application.
 - `APP_BRANCH`: branch to clone and update, defaulting to `main`.
@@ -43,7 +44,7 @@ For example, configure the build environment before running the build:
 ```powershell
 $env:VITE_PUBLIC_BASE_URL = "https://todo.example.com"
 $env:VITE_HOME_ASSISTANT_ORIGIN = "https://todo.example.com/ha"
-$env:VITE_OAUTH_CLIENT_ID = "todo-standalone"
+$env:VITE_OAUTH_CLIENT_ID = "https://todo.example.com"
 npm run build
 ```
 
