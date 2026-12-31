@@ -52,7 +52,11 @@ describe("Pelican deployment contract", () => {
     expect(egg.file_denylist).toEqual([]);
     expect(egg.config).toEqual(expect.objectContaining({ files: "{}", logs: "{}", stop: expect.any(String) }));
     expect(egg.startup_commands).toEqual({ Default: "npm run host:start" });
-    expect(egg.scripts.installation).toEqual({ script: null, container: null, entrypoint: null });
+    expect(egg.scripts.installation).toEqual({
+      script: null,
+      container: "node:22-bookworm-slim",
+      entrypoint: "bash",
+    });
     expect(egg.variables.every((variable) => !("field_type" in variable))).toBe(true);
   });
 });

@@ -28,8 +28,8 @@
   "scripts": {
     "installation": {
       "script": null,
-      "container": null,
-      "entrypoint": null
+      "container": "node:22-bookworm-slim",
+      "entrypoint": "bash"
     }
   },
   "variables": [
