@@ -33,9 +33,10 @@ For a first deployment, import the Egg, create a server from it, configure the
 repository variables, and run the server installation. The server must remain
 in the foreground so Pelican can restart it.
 
-The default repository is private. Provide a GitHub token with read-only
-access, or point `APP_REPOSITORY` at a repository that is publicly cloneable.
-Do not put a token in the repository URL.
+The default repository is public and does not require a token. If you point
+`APP_REPOSITORY` at a private repository, provide a GitHub token with
+read-only access. Keep that value private; do not put a token in the
+repository URL.
 
 For example, configure the build environment before running the build:
 
