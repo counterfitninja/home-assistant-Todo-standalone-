@@ -23,6 +23,10 @@ state belong under `/home/container`; do not rely on image-layer writes.
   defaulting to the public app URL. Home Assistant requires this to be a URL;
   for this deployment use `https://todo.ehosted.co.uk`. Never provide a client
   secret to the browser or place one in Egg variables.
+- `HA_USER_LIST_MAP`: optional JSON object mapping Home Assistant user IDs to
+  Todo entity IDs, for example
+  `{"31ddb597e03147118f3650fb914b88c9":"todo.alice"}`. When configured, the
+  app calls `auth/current_user` and exposes only that user's assigned entity.
 - `DATA_DIR`: persistent directory, defaulting to `/home/container`.
 - `APP_REPOSITORY`: Git repository containing the application.
 - `APP_BRANCH`: branch to clone and update, defaulting to `main`.
@@ -93,7 +97,9 @@ reachable. Configure Home Assistant's OAuth redirect and trusted-origin policy
 for the public app URL, not the internal hostname.
 
 Multiple users are supported through Home Assistant's own accounts and
-permissions. Every browser keeps its own OAuth token and sees only the Todo
-lists allowed to that Home Assistant account. Do not add an unauthenticated
-`todo.add` endpoint; public reachability means the app URL is public, while
-task mutations still require Home Assistant authorization.
+permissions. To give each user a separate list, create one Todo entity per
+user in Home Assistant and map each authenticated user's ID with
+`HA_USER_LIST_MAP`. If the map is configured and a user has no assignment, the
+app fails closed instead of showing another user's list. Do not add an
+unauthenticated `todo.add` endpoint; public reachability means the app URL is
+public, while task mutations still require Home Assistant authorization.
