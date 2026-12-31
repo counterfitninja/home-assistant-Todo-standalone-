@@ -1,5 +1,6 @@
 import type { TaskService } from "../../application/task-service";
 import type { HostConfiguration } from "../../domain/entities";
+import type { VersionInfo } from "../../../deploy/pelican/serve";
 
 type ServerStatus = "checking" | "ok" | "error";
 
@@ -9,10 +10,26 @@ export class HealthPage extends HTMLElement {
   usesHomeAssistant = false;
   private serverStatus: ServerStatus = "checking";
   private serverMessage = "Checking the Pelican server...";
+  private version: VersionInfo | null = null;
+  private versionMessage = "Checking the running application version...";
 
   connectedCallback(): void {
     this.render();
     void this.checkServer();
+    void this.checkVersion();
+  }
+
+  private async checkVersion(): Promise<void> {
+    try {
+      const response = await fetch("/version", { cache: "no-store" });
+      if (!response.ok) throw new Error(`Version endpoint returned ${response.status}`);
+      this.version = (await response.json()) as VersionInfo;
+      this.versionMessage = "Running commit information is available.";
+    } catch (error) {
+      this.version = null;
+      this.versionMessage = error instanceof Error ? error.message : "The running version could not be determined.";
+    }
+    this.render();
   }
 
   private async checkServer(): Promise<void> {
@@ -43,6 +60,11 @@ export class HealthPage extends HTMLElement {
       }[connectionState];
     const connectionTone = !this.usesHomeAssistant ? "neutral" : connectionState === "connected" ? "good" : connectionState === "error" ? "bad" : "neutral";
     const serverTone = this.serverStatus === "ok" ? "good" : this.serverStatus === "error" ? "bad" : "neutral";
+    const versionLabel = this.version?.upToDate === true ? "Up to date" : this.version?.upToDate === false ? "Update available" : "Unable to verify";
+    const versionTone = this.version?.upToDate === true ? "good" : this.version?.upToDate === false ? "bad" : "neutral";
+    const versionDetail = this.version
+      ? `${this.version.commit?.slice(0, 8) ?? "unknown"} · ${this.version.branch ?? "detached"} · auto-update ${this.version.autoUpdate ? "on" : "off"}`
+      : this.versionMessage;
 
     this.innerHTML = `
       <div class="health-page">
@@ -67,6 +89,7 @@ export class HealthPage extends HTMLElement {
           ${healthCheck("Home Assistant", this.usesHomeAssistant ? connectionLabel : "Not configured", config?.homeAssistantOrigin ?? "Build has no VITE_HOME_ASSISTANT_ORIGIN", connectionTone)}
           ${healthCheck("Todo lists", state ? `${state.lists.length} available` : "Not loaded", this.usesHomeAssistant ? "Lists returned by Home Assistant" : "Demo data only", this.usesHomeAssistant && state?.lists.length ? "good" : "neutral")}
           ${healthCheck("Tasks", state ? `${state.tasks.length} loaded` : "Not loaded", this.usesHomeAssistant ? "Tasks in the selected list" : "Demo data only", this.usesHomeAssistant && state?.tasks.length ? "good" : "neutral")}
+          ${healthCheck("Application version", versionLabel, versionDetail, versionTone)}
         </div>
         <section class="health-details">
           <h2>Proxy route</h2>
@@ -79,8 +102,11 @@ export class HealthPage extends HTMLElement {
     this.querySelector<HTMLButtonElement>(".health-retry")?.addEventListener("click", () => {
       this.serverStatus = "checking";
       this.serverMessage = "Checking the Pelican server...";
+      this.version = null;
+      this.versionMessage = "Checking the running application version...";
       this.render();
       void this.checkServer();
+      void this.checkVersion();
     });
   }
 }
