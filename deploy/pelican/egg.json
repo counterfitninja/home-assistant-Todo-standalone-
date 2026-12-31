@@ -1,26 +1,37 @@
 {
-  "_comment": "DO NOT EDIT: FILE GENERATED FOR PELICAN PTDL v2",
+  "_comment": "DO NOT EDIT: FILE GENERATED FOR PELICAN PLCN v3",
   "meta": {
-    "version": "PTDL_v2",
+    "version": "PLCN_v3",
     "update_url": null
   },
-  "exported_at": "2026-12-31T00:00:00+00:00",
+  "exported_at": "2026-12-31T15:00:00+00:00",
   "name": "Home Assistant Todo Standalone",
   "author": "counterfitninja",
+  "uuid": "3f2e75ac-0f4a-4ae4-9f4e-bebc3e6d4a6e",
   "description": "Lightweight static-first Todo PWA served by one foreground process.",
+  "icon": null,
+  "tags": [],
   "features": null,
   "docker_images": {
     "Node.js 22": "ghcr.io/pelican-eggs/yolks:nodejs_22"
   },
   "file_denylist": [],
-  "startup": "npm run host:start",
+  "startup_commands": {
+    "Default": "npm run host:start"
+  },
   "config": {
     "files": "{}",
     "startup": "{\n  \"done\": \"Todo server listening\",\n  \"userInteraction\": []\n}",
     "logs": "{}",
     "stop": "SIGTERM"
   },
-  "scripts": {},
+  "scripts": {
+    "installation": {
+      "script": null,
+      "container": null,
+      "entrypoint": null
+    }
+  },
   "variables": [
     {
       "name": "Public Base URL",
@@ -29,8 +40,7 @@
       "default_value": "https://todo.example.com",
       "user_viewable": true,
       "user_editable": true,
-      "rules": "nullable|string|max:255",
-      "field_type": "text"
+      "rules": "nullable|string|max:255"
     },
     {
       "name": "Home Assistant Internal Origin",
@@ -39,8 +49,7 @@
       "default_value": "",
       "user_viewable": true,
       "user_editable": true,
-      "rules": "required|string|max:255",
-      "field_type": "text"
+      "rules": "required|string|max:255"
     },
     {
       "name": "Home Assistant Proxy Path",
@@ -49,8 +58,7 @@
       "default_value": "/ha",
       "user_viewable": true,
       "user_editable": true,
-      "rules": "required|string|max:64",
-      "field_type": "text"
+      "rules": "required|string|max:64"
     }
   ]
 }

@@ -33,20 +33,26 @@ describe("Pelican deployment contract", () => {
     expect(Buffer.concat(chunks).toString()).toBe(JSON.stringify({ status: "ok" }));
   });
 
-  it("keeps the exported Egg compatible with PTDL v2", () => {
+  it("keeps the exported Egg compatible with Pelican PLCN v3", () => {
     const egg = JSON.parse(readFileSync("deploy/pelican/egg.json", "utf8")) as {
       meta: { version: string };
+      uuid: string;
       features: unknown;
       docker_images: Record<string, string>;
       file_denylist: unknown[];
       config: Record<string, string>;
+      startup_commands: Record<string, string>;
+      scripts: { installation: Record<string, unknown> };
       variables: Array<Record<string, unknown>>;
     };
-    expect(egg.meta.version).toBe("PTDL_v2");
+    expect(egg.meta.version).toBe("PLCN_v3");
+    expect(egg.uuid).toMatch(/^[0-9a-f-]{36}$/);
     expect(egg.features).toBeNull();
     expect(Object.keys(egg.docker_images)).not.toHaveLength(0);
     expect(egg.file_denylist).toEqual([]);
     expect(egg.config).toEqual(expect.objectContaining({ files: "{}", logs: "{}", stop: expect.any(String) }));
-    expect(egg.variables.every((variable) => variable.field_type === "text")).toBe(true);
+    expect(egg.startup_commands).toEqual({ Default: "npm run host:start" });
+    expect(egg.scripts.installation).toEqual({ script: null, container: null, entrypoint: null });
+    expect(egg.variables.every((variable) => !("field_type" in variable))).toBe(true);
   });
 });
