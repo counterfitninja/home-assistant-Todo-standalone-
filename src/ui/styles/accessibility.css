@@ -1,0 +1,4 @@
+:focus-visible { outline: 3px solid #2564cf; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}

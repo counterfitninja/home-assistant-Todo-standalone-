@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Todo">
+  <rect width="128" height="128" rx="24" fill="#2564cf"/>
+  <path d="M31 38h66M31 64h66M31 90h66" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="20" cy="38" r="5" fill="#fff"/>
+  <circle cx="20" cy="64" r="5" fill="#fff"/>
+  <circle cx="20" cy="90" r="5" fill="#fff"/>
+</svg>

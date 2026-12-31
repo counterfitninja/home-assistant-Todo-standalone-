@@ -1,0 +1,192 @@
+import { createReadStream, existsSync, statSync } from "node:fs";
+import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { request as httpsRequest } from "node:https";
+import { extname, join, normalize, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { WebSocket, WebSocketServer } from "ws";
+
+const root = resolve(fileURLToPath(new URL("../../dist", import.meta.url)));
+
+const contentTypes: Record<string, string> = {
+  ".css": "text/css; charset=utf-8",
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml"
+};
+
+export function resolvePort(env: NodeJS.ProcessEnv = process.env): number {
+  const value = env.PORT ?? env.VITE_PORT ?? "4173";
+  const port = Number(value);
+  if (!Number.isInteger(port) || port < 1 || port > 65_535) {
+    throw new Error("PORT must be an integer from 1 to 65535");
+  }
+  return port;
+}
+
+export type HomeAssistantProxyConfig = {
+  path: string;
+  upstreamOrigin: string;
+  publicBaseUrl: string;
+};
+
+export function resolveHomeAssistantProxy(env: NodeJS.ProcessEnv = process.env): HomeAssistantProxyConfig | null {
+  const upstreamOrigin = env.HOME_ASSISTANT_ORIGIN;
+  if (!upstreamOrigin) return null;
+  const parsed = new URL(upstreamOrigin);
+  if (!["http:", "https:"].includes(parsed.protocol)) {
+    throw new Error("HOME_ASSISTANT_ORIGIN must use HTTP or HTTPS");
+  }
+  return {
+    path: normalizeProxyPath(env.HA_PROXY_PATH ?? "/ha"),
+    upstreamOrigin: parsed.toString().replace(/\/$/, ""),
+    publicBaseUrl: (env.PUBLIC_BASE_URL ?? "").replace(/\/$/, "")
+  };
+}
+
+function normalizeProxyPath(path: string): string {
+  const value = path.trim();
+  if (!value.startsWith("/") || value.includes("..") || value.length > 64) {
+    throw new Error("HA_PROXY_PATH must be a simple absolute URL path");
+  }
+  return value.replace(/\/+$/, "") || "/";
+}
+
+function safePath(urlPath: string): string | null {
+  const decoded = decodeURIComponent(urlPath.split("?")[0] ?? "/");
+  const relative = decoded === "/" ? "index.html" : decoded.replace(/^\/+/, "");
+  const candidate = normalize(join(root, relative));
+  return candidate.startsWith(root) ? candidate : null;
+}
+
+function isProxyRequest(requestPath: string, proxy: HomeAssistantProxyConfig): boolean {
+  return requestPath === proxy.path || requestPath.startsWith(`${proxy.path}/`);
+}
+
+function proxyPath(requestPath: string, proxy: HomeAssistantProxyConfig): string {
+  const suffix = requestPath.slice(proxy.path.length);
+  return suffix || "/";
+}
+
+function rewriteLocation(location: string | undefined, proxy: HomeAssistantProxyConfig): string | undefined {
+  if (!location) return undefined;
+  if (location.startsWith("/")) return `${proxy.path}${location}`;
+  try {
+    const parsed = new URL(location);
+    const upstream = new URL(proxy.upstreamOrigin);
+    if (parsed.origin !== upstream.origin) return location;
+    return `${proxy.publicBaseUrl}${proxy.path}${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return location;
+  }
+}
+
+function proxyHttpRequest(
+  request: IncomingMessage,
+  response: ServerResponse,
+  proxy: HomeAssistantProxyConfig
+): void {
+  const incomingUrl = new URL(request.url ?? "/", "http://localhost");
+  const target = new URL(proxy.upstreamOrigin);
+  target.pathname = `${target.pathname.replace(/\/$/, "")}${proxyPath(incomingUrl.pathname, proxy)}`;
+  target.search = incomingUrl.search;
+  const headers = { ...request.headers, host: target.host };
+  if (proxy.publicBaseUrl) headers.origin = proxy.publicBaseUrl;
+  const requestFunction = target.protocol === "https:" ? httpsRequest : httpRequest;
+  const upstream = requestFunction(target, { method: request.method, headers }, (upstreamResponse) => {
+    const responseHeaders = { ...upstreamResponse.headers };
+    const location = rewriteLocation(upstreamResponse.headers.location, proxy);
+    if (location) responseHeaders.location = location;
+    responseHeaders["cache-control"] = "no-store";
+    response.writeHead(upstreamResponse.statusCode ?? 502, responseHeaders);
+    upstreamResponse.pipe(response);
+  });
+  upstream.on("error", () => {
+    if (!response.headersSent) response.writeHead(502, { "content-type": "text/plain; charset=utf-8" });
+    response.end("Home Assistant proxy unavailable.");
+  });
+  request.pipe(upstream);
+}
+
+export function createRequestHandler(staticRoot = root, proxy = resolveHomeAssistantProxy()) {
+  return (request: IncomingMessage, response: ServerResponse): void => {
+    const requestPath = request.url ?? "/";
+    if (requestPath.split("?")[0] === "/healthz") {
+      response.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+      response.end(JSON.stringify({ status: "ok" }));
+      return;
+    }
+    if (proxy && isProxyRequest(requestPath.split("?")[0] ?? "/", proxy)) {
+      proxyHttpRequest(request, response, proxy);
+      return;
+    }
+
+    const candidate = safePath(requestPath.replace(/^\/+/, "/"));
+    const filePath = candidate && existsSync(candidate) && statSync(candidate).isFile()
+      ? candidate
+      : join(staticRoot, "index.html");
+
+    if (!existsSync(filePath)) {
+      response.writeHead(503, { "content-type": "text/plain; charset=utf-8" });
+      response.end("Application bundle is not available.");
+      return;
+    }
+
+    response.writeHead(200, {
+      "cache-control": requestPath.includes(".") ? "public, max-age=31536000, immutable" : "no-cache",
+      "content-type": contentTypes[extname(filePath)] ?? "application/octet-stream"
+    });
+    createReadStream(filePath).pipe(response);
+  };
+}
+
+function attachWebSocketProxy(server: Server, proxy: HomeAssistantProxyConfig | null): void {
+  if (!proxy) return;
+  const webSocketServer = new WebSocketServer({ noServer: true });
+  server.on("upgrade", (request, socket, head) => {
+    const requestPath = (request.url ?? "/").split("?")[0] ?? "/";
+    if (!isProxyRequest(requestPath, proxy)) {
+      socket.destroy();
+      return;
+    }
+    const target = new URL(proxy.upstreamOrigin);
+    target.protocol = target.protocol === "https:" ? "wss:" : "ws:";
+    target.pathname = `${target.pathname.replace(/\/$/, "")}${proxyPath(requestPath, proxy)}`;
+    target.search = new URL(request.url ?? "/", "http://localhost").search;
+    webSocketServer.handleUpgrade(request, socket, head, (client) => {
+      const upstream = new WebSocket(target.toString(), {
+        headers: proxy.publicBaseUrl ? { origin: proxy.publicBaseUrl } : undefined
+      });
+      const closeBoth = () => {
+        if (client.readyState === WebSocket.OPEN || client.readyState === WebSocket.CONNECTING) client.close();
+        if (upstream.readyState === WebSocket.OPEN || upstream.readyState === WebSocket.CONNECTING) upstream.close();
+      };
+      client.on("message", (data) => {
+        if (upstream.readyState === WebSocket.OPEN) upstream.send(data);
+      });
+      upstream.on("message", (data) => {
+        if (client.readyState === WebSocket.OPEN) client.send(data);
+      });
+      client.on("close", closeBoth);
+      upstream.on("close", closeBoth);
+      client.on("error", closeBoth);
+      upstream.on("error", closeBoth);
+    });
+  });
+}
+
+export function startServer(env: NodeJS.ProcessEnv = process.env): ReturnType<typeof createServer> {
+  const port = resolvePort();
+  const proxy = resolveHomeAssistantProxy(env);
+  const server = createServer(createRequestHandler(root, proxy));
+  attachWebSocketProxy(server, proxy);
+  server.listen(port, "0.0.0.0");
+  return server;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const server = startServer();
+  const stop = () => server.close();
+  process.once("SIGTERM", stop);
+  process.once("SIGINT", stop);
+}

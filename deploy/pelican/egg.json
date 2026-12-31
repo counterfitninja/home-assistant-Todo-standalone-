@@ -1,0 +1,51 @@
+{
+  "meta": {
+    "version": "PTDL_v2",
+    "update_url": null
+  },
+  "exported_at": "2026-12-31T00:00:00+00:00",
+  "name": "Home Assistant Todo Standalone",
+  "author": "Home Assistant Todo Standalone",
+  "description": "Lightweight static-first Todo PWA served by one foreground process.",
+  "features": [],
+  "docker_images": {
+    "ghcr.io/home-assistant-todo/node22": "ghcr.io/home-assistant-todo/node22:latest"
+  },
+  "startup": "npm run host:start",
+  "config": {
+    "files": "{}",
+    "startup": "{\n  \"done\": \"Todo server listening\",\n  \"userInteraction\": []\n}",
+    "logs": "{}",
+    "stop": "SIGTERM"
+  },
+  "scripts": {},
+  "variables": [
+    {
+      "name": "Public Base URL",
+      "description": "Public HTTPS URL used for OAuth redirects and proxy origin headers.",
+      "env_variable": "PUBLIC_BASE_URL",
+      "default_value": "https://todo.example.com",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:255"
+    },
+    {
+      "name": "Home Assistant Internal Origin",
+      "description": "Internal HTTP(S) origin reachable from the Pelican server. It is not exposed directly to browsers.",
+      "env_variable": "HOME_ASSISTANT_ORIGIN",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:255"
+    },
+    {
+      "name": "Home Assistant Proxy Path",
+      "description": "Same-origin public path used to proxy Home Assistant OAuth and WebSocket traffic.",
+      "env_variable": "HA_PROXY_PATH",
+      "default_value": "/ha",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:64"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+.sync-status { color: #72727c; font-size: .8rem; }
+.sync-status.pending, .sync-status.retrying { color: #a64b00; }
+.sync-status.conflict, .sync-status.failed { color: #8e1d1d; }
+.sync-status.synced { color: #16794c; }
+.dialog-actions { display: flex; gap: .5rem; }
