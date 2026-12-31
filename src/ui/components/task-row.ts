@@ -21,6 +21,7 @@ export class TaskRow extends HTMLElement {
       </label>
       <div class="task-copy">
         <span class="task-title">${escapeHtml(this.task.summary)}</span>
+        ${this.task.description ? `<span class="task-notes-preview">${escapeHtml(this.task.description)}</span>` : ""}
         ${
           dueLabel || reminderLabel
             ? `<span class="task-meta">${dueLabel ? `Due ${escapeHtml(dueLabel)}` : ""}${

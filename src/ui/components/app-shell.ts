@@ -96,8 +96,13 @@ export class AppShell extends HTMLElement {
       reminderSettings.render?.();
     }
     this.querySelector("task-editor")?.addEventListener("task-add", (event) => {
-      const detail = (event as CustomEvent<{ summary: string; due: string | null; reminderAt: string | null }>).detail;
-      void this.service?.add(detail.summary, detail.due, detail.reminderAt);
+      const detail = (event as CustomEvent<{
+        summary: string;
+        due: string | null;
+        reminderAt: string | null;
+        description: string | null;
+      }>).detail;
+      void this.service?.add(detail.summary, detail.due, detail.reminderAt, detail.description);
     });
     this.addEventListener("task-toggle", (event) => {
       const detail = (event as CustomEvent<{ uid: string; completed: boolean }>).detail;

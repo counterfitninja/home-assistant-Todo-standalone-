@@ -98,12 +98,18 @@ export class TaskService extends EventTarget {
     }
   }
 
-  async add(summary: string, due: string | null = null, reminderAt: string | null = null): Promise<void> {
+  async add(
+    summary: string,
+    due: string | null = null,
+    reminderAt: string | null = null,
+    description: string | null = null
+  ): Promise<void> {
     const listEntityId = this.state.selectedListId;
     if (!listEntityId) return;
     const optimistic = createTask(listEntityId, summary);
     optimistic.due = due;
     optimistic.reminderAt = reminderAt;
+    optimistic.description = description;
     if (!this.state.online) {
       await this.store.saveTask(optimistic);
       await this.store.enqueue(createPendingChange(listEntityId, "add", optimistic.uid, taskSnapshot(optimistic), null));
@@ -114,7 +120,13 @@ export class TaskService extends EventTarget {
     this.state = { ...this.state, tasks: [optimistic, ...this.state.tasks], error: null };
     this.notify();
     try {
-      const confirmed = await this.remote.execute({ type: "add", listEntityId, summary, due: due ?? undefined });
+      const confirmed = await this.remote.execute({
+        type: "add",
+        listEntityId,
+        summary,
+        description: description ?? undefined,
+        due: due ?? undefined
+      });
       const task = confirmed ? { ...confirmed, reminderAt } : optimistic;
       task.syncState = confirmed ? "synced" : "pending";
       this.state = { ...this.state, tasks: this.state.tasks.map((item) => (item.uid === optimistic.uid ? task : item)) };

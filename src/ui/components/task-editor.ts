@@ -25,6 +25,10 @@ export class TaskEditor extends HTMLElement {
             </label>
           </div>
         </details>
+        <details class="task-notes">
+          <summary>Notes</summary>
+          <textarea name="description" rows="3" placeholder="Add more details"></textarea>
+        </details>
       </form>
     `;
     this.querySelector("form")?.addEventListener("submit", (event) => {
@@ -33,6 +37,7 @@ export class TaskEditor extends HTMLElement {
       const dueDate = this.querySelector<HTMLInputElement>('input[name="dueDate"]')?.value ?? "";
       const dueTime = this.querySelector<HTMLInputElement>('input[name="dueTime"]')?.value ?? "";
       const reminderInput = this.querySelector<HTMLInputElement>('input[name="reminderAt"]')?.value ?? "";
+      const description = this.querySelector<HTMLTextAreaElement>('textarea[name="description"]')?.value.trim() ?? "";
       const summary = input?.value.trim() ?? "";
       if (!summary) return;
       this.dispatchEvent(
@@ -41,7 +46,8 @@ export class TaskEditor extends HTMLElement {
           detail: {
             summary,
             due: localDateAndTimeToValue(dueDate, dueTime),
-            reminderAt: localDateTimeToValue(reminderInput)
+            reminderAt: localDateTimeToValue(reminderInput),
+            description: description || null
           }
         })
       );
@@ -52,6 +58,8 @@ export class TaskEditor extends HTMLElement {
       if (dueDateInput) dueDateInput.value = "";
       if (dueTimeInput) dueTimeInput.value = "";
       if (reminderInputElement) reminderInputElement.value = "";
+      const descriptionInput = this.querySelector<HTMLTextAreaElement>('textarea[name="description"]');
+      if (descriptionInput) descriptionInput.value = "";
     });
   }
 }
