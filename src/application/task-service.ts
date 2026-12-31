@@ -12,6 +12,7 @@ export type TaskServiceState = {
   loading: boolean;
   error: string | null;
   online: boolean;
+  connectionState: "idle" | "connecting" | "connected" | "offline" | "error";
 };
 
 export class TaskService extends EventTarget {
@@ -21,7 +22,8 @@ export class TaskService extends EventTarget {
     tasks: [],
     loading: true,
     error: null,
-    online: typeof navigator === "undefined" ? true : navigator.onLine
+    online: typeof navigator === "undefined" ? true : navigator.onLine,
+    connectionState: "idle"
   };
 
   constructor(
@@ -40,13 +42,15 @@ export class TaskService extends EventTarget {
   }
 
   private setOnline(online: boolean): void {
-    this.state = { ...this.state, online };
+    this.state = { ...this.state, online, connectionState: online ? this.state.connectionState : "offline" };
     this.notify();
     if (online) void this.replayPending();
   }
 
   async initialize(): Promise<void> {
     try {
+      this.state = { ...this.state, connectionState: this.state.online ? "connecting" : "offline" };
+      this.notify();
       const cachedLists = await this.store.getLists();
       const cachedSelectedListId = cachedLists[0]?.entityId ?? null;
       const cachedTasks = cachedSelectedListId ? await this.store.getTasks(cachedSelectedListId) : [];
@@ -61,7 +65,7 @@ export class TaskService extends EventTarget {
         this.notify();
       }
       if (!this.state.online) {
-        this.state = { ...this.state, loading: false };
+        this.state = { ...this.state, loading: false, connectionState: "offline" };
         this.notify();
         return;
       }
@@ -71,7 +75,7 @@ export class TaskService extends EventTarget {
       const remoteTasks = selectedListId ? await this.remote.listTasks(selectedListId) : [];
       const cachedReminderTimes = new Map(cachedTasks.map((task) => [task.uid, task.reminderAt]));
       const tasks = remoteTasks.map((task) => ({ ...task, reminderAt: cachedReminderTimes.get(task.uid) ?? null }));
-      this.state = { ...this.state, lists, selectedListId, tasks, loading: false, error: null };
+      this.state = { ...this.state, lists, selectedListId, tasks, loading: false, error: null, connectionState: "connected" };
       await this.store.saveLists(lists);
       await this.store.saveTasks(tasks);
       await this.replayPending();
@@ -87,7 +91,8 @@ export class TaskService extends EventTarget {
         selectedListId,
         tasks: cachedTasks,
         loading: false,
-        error: classified.message
+        error: classified.message,
+        connectionState: this.state.online ? "error" : "offline"
       };
       this.notify();
     }

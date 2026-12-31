@@ -6,9 +6,12 @@ import "./task-editor";
 import "./reminder-settings";
 import "./sync-status";
 import "./conflict-dialog";
+import type { HostConfiguration } from "../../domain/entities";
+import type { HealthPage } from "./health-page";
 
 export class AppShell extends HTMLElement {
   service: TaskService | null = null;
+  config: HostConfiguration | null = null;
   notificationState: NotificationPermission | "unsupported" = "default";
 
   connectedCallback(): void {
@@ -17,6 +20,16 @@ export class AppShell extends HTMLElement {
 
   render(): void {
     if (!this.service) return;
+    if (window.location.pathname === "/health") {
+      this.innerHTML = "<health-page></health-page>";
+      const health = this.querySelector("health-page") as HealthPage | null;
+      if (health) {
+        health.service = this.service;
+        health.config = this.config;
+        health.render();
+      }
+      return;
+    }
     const state = this.service.state;
     const list = state.lists.find((item) => item.entityId === state.selectedListId);
     this.innerHTML = `
@@ -25,7 +38,7 @@ export class AppShell extends HTMLElement {
           <div class="brand"><span class="brand-mark">✓</span><span>Todo</span></div>
           <nav aria-label="Main navigation">
             <button class="nav-item active" type="button">Tasks</button>
-            <button class="nav-item" type="button" disabled>Planned</button>
+            <a class="nav-item" href="/health">Connection health</a>
           </nav>
           <p class="sidebar-note">${state.online ? "Online" : "Offline"} · ${state.tasks.length} tasks</p>
         </aside>
