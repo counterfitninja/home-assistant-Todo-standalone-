@@ -107,11 +107,11 @@ export class TaskService extends EventTarget {
     if (!this.state.online) {
       await this.store.saveTask(optimistic);
       await this.store.enqueue(createPendingChange(listEntityId, "add", optimistic.uid, taskSnapshot(optimistic), null));
-      this.state = { ...this.state, tasks: [...this.state.tasks, optimistic] };
+      this.state = { ...this.state, tasks: [optimistic, ...this.state.tasks] };
       this.notify();
       return;
     }
-    this.state = { ...this.state, tasks: [...this.state.tasks, optimistic], error: null };
+    this.state = { ...this.state, tasks: [optimistic, ...this.state.tasks], error: null };
     this.notify();
     try {
       const confirmed = await this.remote.execute({ type: "add", listEntityId, summary, due: due ?? undefined });

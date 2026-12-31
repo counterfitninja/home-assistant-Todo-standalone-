@@ -3,6 +3,7 @@ import type { TaskRow } from "./task-row";
 
 export class TaskListView extends HTMLElement {
   tasks: Task[] = [];
+  emptyMessage = "No tasks yet. Add one to get started.";
 
   connectedCallback(): void {
     this.render();
@@ -11,7 +12,7 @@ export class TaskListView extends HTMLElement {
   render(): void {
     this.innerHTML = "";
     if (!this.tasks.length) {
-      this.innerHTML = `<p class="empty-state">No tasks yet. Add one to get started.</p>`;
+      this.innerHTML = `<p class="empty-state">${this.emptyMessage}</p>`;
       return;
     }
     for (const task of this.tasks) {
