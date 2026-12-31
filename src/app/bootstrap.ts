@@ -7,6 +7,7 @@ import { HomeAssistantTodoClient } from "../adapters/home-assistant/todo-client"
 import { loadRuntimeConfig } from "../config/runtime-config";
 import { TaskService } from "../application/task-service";
 import "./../ui/components/app-shell";
+import "../ui/components/health-page";
 import "../ui/styles/app.css";
 import "../ui/styles/accessibility.css";
 import "../ui/styles/reminders.css";
@@ -17,17 +18,18 @@ export async function bootstrap(root: HTMLElement | null): Promise<void> {
     return;
   }
   root.innerHTML = "<todo-app></todo-app>";
-  const remote = import.meta.env.VITE_HOME_ASSISTANT_ORIGIN
-    ? new HomeAssistantTodoClient(loadRuntimeConfig())
-    : createDemoClient();
+  const config = import.meta.env.VITE_HOME_ASSISTANT_ORIGIN ? loadRuntimeConfig() : null;
+  const remote = config ? new HomeAssistantTodoClient(config) : createDemoClient();
   const service = new TaskService(remote, new IndexedDbTaskStore());
   const reminderService = new ReminderService(new BrowserNotificationAdapter());
   const app = root.querySelector("todo-app") as HTMLElement & {
     service?: TaskService;
+    config?: typeof config;
     notificationState: NotificationPermission | "unsupported";
     render: () => void;
   };
   app.service = service;
+  app.config = config;
   service.addEventListener("change", () => {
     app.render();
     void reminderService.sync(service.state.tasks);

@@ -1,0 +1,99 @@
+import type { TaskService } from "../../application/task-service";
+import type { HostConfiguration } from "../../domain/entities";
+
+type ServerStatus = "checking" | "ok" | "error";
+
+export class HealthPage extends HTMLElement {
+  service: TaskService | null = null;
+  config: HostConfiguration | null = null;
+  private serverStatus: ServerStatus = "checking";
+  private serverMessage = "Checking the Pelican server...";
+
+  connectedCallback(): void {
+    this.render();
+    void this.checkServer();
+  }
+
+  private async checkServer(): Promise<void> {
+    try {
+      const response = await fetch(this.config?.healthPath ?? "/healthz", { cache: "no-store" });
+      if (!response.ok) throw new Error(`Health endpoint returned ${response.status}`);
+      this.serverStatus = "ok";
+      this.serverMessage = "Pelican server is responding.";
+    } catch (error) {
+      this.serverStatus = "error";
+      this.serverMessage = error instanceof Error ? error.message : "The health endpoint could not be reached.";
+    }
+    this.render();
+  }
+
+  render(): void {
+    const state = this.service?.state;
+    const config = this.config;
+    const connectionState = state?.connectionState ?? "idle";
+    const connectionLabel = {
+      idle: "Not tested",
+      connecting: "Connecting",
+      connected: "Connected",
+      offline: "Offline",
+      error: "Connection failed"
+    }[connectionState];
+    const connectionTone = connectionState === "connected" ? "good" : connectionState === "error" ? "bad" : "neutral";
+    const serverTone = this.serverStatus === "ok" ? "good" : this.serverStatus === "error" ? "bad" : "neutral";
+
+    this.innerHTML = `
+      <div class="health-page">
+        <header class="health-header">
+          <div>
+            <p class="eyebrow">Diagnostics</p>
+            <h1>Connection health</h1>
+            <p class="health-intro">A quick check of the public app, Pelican proxy, and Home Assistant session.</p>
+          </div>
+          <a class="health-back" href="/">Back to tasks</a>
+        </header>
+        <section class="health-summary ${connectionTone}">
+          <span class="health-pulse"></span>
+          <div>
+            <strong>${connectionLabel}</strong>
+            <span>${state?.error ? escapeHtml(state.error) : "Home Assistant connection status from the current browser session."}</span>
+          </div>
+        </section>
+        <div class="health-grid">
+          ${healthCheck("Pelican server", this.serverStatus === "checking" ? "Checking" : this.serverStatus === "ok" ? "Healthy" : "Unavailable", this.serverMessage, serverTone)}
+          ${healthCheck("Browser network", navigator.onLine ? "Online" : "Offline", "navigator.onLine", navigator.onLine ? "good" : "bad")}
+          ${healthCheck("Home Assistant", connectionLabel, config?.homeAssistantOrigin ?? "Runtime configuration unavailable", connectionTone)}
+          ${healthCheck("Todo lists", state ? `${state.lists.length} available` : "Not loaded", "Lists returned by Home Assistant", state?.lists.length ? "good" : "neutral")}
+          ${healthCheck("Tasks", state ? `${state.tasks.length} loaded` : "Not loaded", "Tasks in the selected list", state?.tasks.length ? "good" : "neutral")}
+        </div>
+        <section class="health-details">
+          <h2>Proxy route</h2>
+          <p>The browser should connect to <code>${escapeHtml(config?.homeAssistantOrigin ?? "not configured")}</code>, not directly to the internal Home Assistant hostname.</p>
+          <p>In browser developer tools, look for a WebSocket ending in <code>/ha/api/websocket</code> and an <code>auth_ok</code> message.</p>
+          <button class="health-retry" type="button">Run checks again</button>
+        </section>
+      </div>
+    `;
+    this.querySelector<HTMLButtonElement>(".health-retry")?.addEventListener("click", () => {
+      this.serverStatus = "checking";
+      this.serverMessage = "Checking the Pelican server...";
+      this.render();
+      void this.checkServer();
+    });
+  }
+}
+
+function healthCheck(title: string, value: string, detail: string, tone: "good" | "bad" | "neutral"): string {
+  return `
+    <article class="health-check">
+      <div class="health-check-heading"><span class="health-dot ${tone}"></span><h2>${title}</h2></div>
+      <strong>${escapeHtml(value)}</strong>
+      <p>${escapeHtml(detail)}</p>
+    </article>
+  `;
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] ?? character);
+}
+
+customElements.define("health-page", HealthPage);
