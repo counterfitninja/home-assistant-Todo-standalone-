@@ -16,6 +16,13 @@ const contentTypes: Record<string, string> = {
   ".svg": "image/svg+xml"
 };
 
+const homeAssistantServiceWorkerCleanup = [
+  "self.addEventListener('install', () => self.skipWaiting());",
+  "self.addEventListener('activate', (event) => event.waitUntil(",
+  "  self.clients.claim().then(() => self.registration.unregister())",
+  "));"
+].join("\n");
+
 export function resolvePort(env: NodeJS.ProcessEnv = process.env): number {
   const value = env.PORT ?? env.VITE_PORT ?? "4173";
   const port = Number(value);
@@ -108,8 +115,6 @@ function isProxyRequest(requestPath: string, proxy: HomeAssistantProxyConfig): b
     requestPath.startsWith("/frontend_latest/") ||
     requestPath === "/static" ||
     requestPath.startsWith("/static/") ||
-    requestPath === "/sw-modern.js" ||
-    requestPath === "/sw-es5.js" ||
     requestPath === "/manifest.json"
   );
 }
@@ -174,6 +179,14 @@ export function createRequestHandler(staticRoot = root, proxy = resolveHomeAssis
         "content-type": "application/json; charset=utf-8"
       });
       response.end(JSON.stringify(getVersionInfo()));
+      return;
+    }
+    if (["/sw-modern.js", "/sw-es5.js"].includes(requestPath.split("?")[0] ?? "")) {
+      response.writeHead(200, {
+        "cache-control": "no-store",
+        "content-type": "text/javascript; charset=utf-8"
+      });
+      response.end(homeAssistantServiceWorkerCleanup);
       return;
     }
     if (proxy && isProxyRequest(requestPath.split("?")[0] ?? "/", proxy)) {
