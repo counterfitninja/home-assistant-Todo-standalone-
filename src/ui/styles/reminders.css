@@ -1,0 +1,4 @@
+.reminder-settings { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1.5rem 0; border: 1px solid #e4e4e9; border-radius: .6rem; padding: .9rem 1rem; background: #fff; }
+.reminder-settings h2 { margin: 0; font-size: 1rem; }
+.reminder-status { margin: .2rem 0 0; color: #72727c; font-size: .85rem; }
+.secondary-button { border: 1px solid #c9c9d1; border-radius: .5rem; padding: .55rem .75rem; background: #fff; color: #333; }

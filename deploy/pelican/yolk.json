@@ -1,0 +1,10 @@
+{
+  "name": "todo-standalone-node22",
+  "description": "Pinned Node runtime for the Home Assistant Todo standalone PWA.",
+  "image": "node:22-alpine",
+  "entrypoint": "/bin/sh",
+  "environment": {
+    "NODE_ENV": "production",
+    "DATA_DIR": "/home/container"
+  }
+}
