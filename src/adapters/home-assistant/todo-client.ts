@@ -29,6 +29,28 @@ type HaCurrentUser = {
   name: string;
 };
 
+export function resolveUserTodoListId(
+  lists: TaskList[],
+  user: HaCurrentUser,
+  userListMap: Record<string, string> | null | undefined
+): string | null {
+  const mappedEntityId = userListMap?.[user.id];
+  if (mappedEntityId) return lists.some((list) => list.entityId === mappedEntityId) ? mappedEntityId : null;
+
+  const slug = user.name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9]+/g, "_")
+    .replace(/^_|_$/g, "")
+    .toLowerCase();
+  const slugEntityId = slug ? `todo.${slug}` : null;
+  const matchingEntity = lists.find((list) => list.entityId === slugEntityId);
+  if (matchingEntity) return matchingEntity.entityId;
+
+  const matchingNames = lists.filter((list) => list.name.trim().toLowerCase() === user.name.trim().toLowerCase());
+  return matchingNames.length === 1 ? matchingNames[0]?.entityId ?? null : null;
+}
+
 export function mapHaList(value: HaList): TaskList {
   const supportedFeatures = value.supported_features ?? Number(value.attributes?.supported_features ?? 0);
   return {
@@ -106,14 +128,11 @@ export class HomeAssistantTodoClient implements RemoteTodoClient {
       connection.sendMessagePromise<HaCurrentUser>({ type: "auth/current_user" })
     ]);
     const lists = states.filter((state) => state.entity_id.startsWith("todo.")).map(mapHaList);
-    if (!this.config.userListMap) {
-      return lists;
-    }
-    const assignedEntityId = this.config.userListMap[currentUser.id];
+    const assignedEntityId = resolveUserTodoListId(lists, currentUser, this.config.userListMap);
     if (!assignedEntityId) {
       throw new TodoError(
         "unauthorized",
-        `No Todo list is assigned to Home Assistant user ${currentUser.name} (${currentUser.id}).`
+        `No Todo list matches Home Assistant user ${currentUser.name}. Create a Local to-do list named ${currentUser.name} or configure HA_USER_LIST_MAP.`
       );
     }
     const assignedList = lists.find((list) => list.entityId === assignedEntityId);
