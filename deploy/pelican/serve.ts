@@ -233,7 +233,11 @@ export function startServer(env: NodeJS.ProcessEnv = process.env): ReturnType<ty
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const server = startServer();
-  const stop = () => server.close();
+  const stop = () => {
+    server.close();
+    const forceExit = setTimeout(() => process.exit(0), 5_000);
+    forceExit.unref();
+  };
   process.once("SIGTERM", stop);
   process.once("SIGINT", stop);
 }
