@@ -36,6 +36,9 @@ h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.6rem); }
 .task-schedule-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; padding-top: .75rem; }
 .task-schedule-fields label { display: grid; gap: .3rem; color: #6e6e78; font-size: .78rem; }
 .task-schedule-fields input { width: 100%; padding: .55rem .6rem; color: #242424; }
+.task-notes { border: 1px solid #e4e4e9; border-radius: .6rem; padding: .65rem .8rem; background: #fff; }
+.task-notes summary { cursor: pointer; color: #50505a; font-size: .9rem; font-weight: 600; }
+.task-notes textarea { display: block; width: 100%; margin-top: .75rem; resize: vertical; border: 1px solid #d8d8df; border-radius: .45rem; padding: .6rem; color: #242424; }
 .task-list { display: grid; gap: .55rem; }
 .task-row { display: flex; align-items: center; gap: .8rem; min-height: 3.25rem; border: 1px solid #e4e4e9; border-radius: .6rem; padding: .55rem .8rem; background: #fff; }
 .task-row.completed .task-title { color: #777; text-decoration: line-through; }
@@ -44,6 +47,7 @@ h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.6rem); }
 .task-check input:checked + .checkmark { border-color: #2564cf; background: #2564cf; box-shadow: inset 0 0 0 3px #fff; }
 .task-copy { display: grid; gap: .2rem; min-width: 0; flex: 1; }
 .task-title { overflow-wrap: anywhere; }
+.task-notes-preview { color: #6e6e78; font-size: .82rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .task-meta { color: #6e6e78; font-size: .75rem; }
 .sync-badge { color: #a64b00; font-size: .75rem; }
 .empty-state { color: #72727c; text-align: center; padding: 2rem; }
