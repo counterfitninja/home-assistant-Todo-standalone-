@@ -100,7 +100,7 @@
       "name": "OAuth Client ID",
       "description": "Public Home Assistant OAuth client identifier used when building the frontend.",
       "env_variable": "OAUTH_CLIENT_ID",
-      "default_value": "todo-standalone",
+      "default_value": "https://todo.example.com",
       "user_viewable": true,
       "user_editable": true,
       "rules": "required|string|max:255"

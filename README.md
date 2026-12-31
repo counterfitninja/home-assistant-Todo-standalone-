@@ -23,7 +23,7 @@ For a real Home Assistant connection, create `.env.local` in the project root:
 ```dotenv
 VITE_HOME_ASSISTANT_ORIGIN=https://home-assistant.example.com
 VITE_PUBLIC_BASE_URL=https://todo.example.com
-VITE_OAUTH_CLIENT_ID=todo-standalone
+VITE_OAUTH_CLIENT_ID=https://todo.example.com
 ```
 
 Use the public HTTPS URL as the OAuth redirect origin. The OAuth client ID is
@@ -54,8 +54,11 @@ logic do not depend on DOM globals so a future Android client can reuse task
 commands, identifiers, validation, and synchronization semantics.
 
 Runtime configuration is supplied through `VITE_HOME_ASSISTANT_ORIGIN`,
-`VITE_PUBLIC_BASE_URL`, and `VITE_OAUTH_CLIENT_ID`. The application uses a local
-demo adapter when no Home Assistant origin is configured in development.
+`VITE_PUBLIC_BASE_URL`, and `VITE_OAUTH_CLIENT_ID`. The application uses a
+URL-based Home Assistant OAuth client ID. Use the public HTTPS app URL for this
+value; Home Assistant rejects opaque values such as `todo-standalone`. The
+application uses a local demo adapter when no Home Assistant origin is
+configured in development.
 
 ## Home Assistant connection
 
